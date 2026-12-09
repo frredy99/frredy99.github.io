@@ -1,4 +1,5 @@
-// Scene - When the paths stop agreeing: guidance (Lecture 6, slides 9, 12, 14-16).
+// Section 2 - When the paths stop agreeing: guidance (Lecture 6, slides 9, 12, 14-16).
+// The text and layout are in index.html (#guidance); this module adds the figures and controls.
 //
 // The score is replaced by the classifier-free-guided field. At each t it is
 // the score of the tilted density p~_t, but for omega outside {0, 1} the
@@ -11,7 +12,7 @@ import { makeRng } from '../core/rng.js';
 import { Plot2D } from '../plot/lineplot.js';
 import { theme, niceTicks, rgba, remPx, setFont } from '../plot/canvas.js';
 import { createTwoPanel, BINS } from './twopanel.js';
-import { el, slider, button, choice, presetBar, renderTex, fmt } from '../ui/controls.js';
+import { el, slider, button, choice, presetBar, pulse, fmt } from '../ui/controls.js';
 
 const T = 4;
 const STEPS = 512;
@@ -30,51 +31,12 @@ function mount(root, ctx) {
   state.c = state.c < 0 ? -1 : 1;
   state.eta = Math.min(1, Math.max(0, state.eta));
 
-  root.innerHTML = `
-    <section class="scene">
-      <div class="scene-head">
-        <div>
-          <h2>When the paths stop agreeing: guidance</h2>
-          <p class="claim">Swap the score for the classifier-free-guided field (class <span class="tex">c</span> = one
-          mixture component, both scores exact). At each <span class="tex">t</span> it is the score of a tilted density
-          <span class="tex">\\tilde p_t</span>, but for <span class="tex">\\omega\\notin\\{0,1\\}</span> the family
-          <span class="tex">\\{\\tilde p_t\\}</span> is not a marginal path. The η-family then no longer shares
-          marginals: ODE and SDE end at different laws, and neither is <span class="tex">\\tilde p_0</span>.</p>
-          <p class="ref">Lecture 6, slides 9, 12, 14–16 · “the mismatch persists even with exact scores and exact
-          integration: it is in the dynamics, not the discretization” (slide 16)</p>
-        </div>
-        <div class="eqbox">
-          <div class="eqrow"><b>guided score</b><span class="tex">s^{\\rm CFG}_t(x)=\\omega\\,s_t(x\\mid c)+(1-\\omega)\\,s_t(x)</span></div>
-          <div class="eqrow"><b>tilted density</b><span class="tex">\\tilde p_t(x)\\;\\propto\\;p_t(x)\\,p_t(c\\mid x)^{\\omega}</span></div>
-          <div class="eqnote">start <span class="tex">x_T\\sim\\tilde p_T</span> · ${STEPS} steps · same sampler
-          <span class="tex">x_{t-h}=x_t+\\tfrac{1+\\eta^2}{2}h\\,s^{\\rm CFG}_t+\\eta\\sqrt h\\,z</span></div>
-        </div>
-      </div>
-      <div class="panels three">
-        <div class="panel">
-          <div class="panel-title"><span><b class="ode">Guided ODE</b> · η = 0</span></div>
-          <div class="cv"><canvas data-side="0"></canvas></div>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span data-title="1"></span></div>
-          <div class="cv"><canvas data-side="1"></canvas></div>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span data-title="cmp"></span><span class="stat" data-stat="cmp"></span></div>
-          <div class="cv"><canvas data-plot="cmp"></canvas></div>
-        </div>
-      </div>
-      <div class="controls">
-        <div class="row" data-row="main"></div>
-        <div class="row" data-row="transport"></div>
-        <div class="row" data-row="presets"></div>
-      </div>
-    </section>`;
-  renderTex(root);
+  root.querySelector('[data-steps]').textContent = STEPS;
 
   const rightTitle = root.querySelector('[data-title="1"]');
   const cmpTitle = root.querySelector('[data-title="cmp"]');
   const cmpStat = root.querySelector('[data-stat="cmp"]');
+  const rightPanel = root.querySelector('[data-panel="1"]');
   const cmp = new Plot2D(root.querySelector('canvas[data-plot="cmp"]'));
   let P = null;
   let xLo = 0;
@@ -155,7 +117,7 @@ function mount(root, ctx) {
 
     cmpTitle.innerHTML = `<b>All four laws at t = ${t.toFixed(2)}</b>`;
     const off = runs[1].below[k] + runs[1].above[k] + runs[0].below[k] + runs[0].above[k];
-    cmpStat.innerHTML = off ? `${off} particles outside the panels' x-range` : '';
+    cmpStat.innerHTML = off ? `<span class="chip">${off} particles outside the panels' x-range</span>` : '';
   }
 
   const tp = createTwoPanel({
@@ -202,13 +164,13 @@ function mount(root, ctx) {
     onInput: (v) => apply({ eta: v }),
   });
   const vSlider = slider({
-    label: 'variance v₀ (class overlap)', min: 0.05, max: 1, step: 0.01, value: state.v0, format: (v) => fmt(v),
+    label: 'variance v<sub>0</sub> (class overlap)', min: 0.05, max: 1, step: 0.01, value: state.v0, format: (v) => fmt(v),
     onInput: (v) => apply({ v0: v }),
   });
   root.querySelector('[data-row="main"]').append(omegaSlider.el, classChoice.el, etaSlider.el, vSlider.el);
   root.querySelector('[data-row="transport"]').append(
     tp.transport,
-    button({ label: 'Redraw noise', title: 'R', onClick: () => apply({ ne: state.ne + 1 }) }),
+    button({ label: 'Redraw noise <kbd>R</kbd>', title: 'R: same start particles, new stepwise noise', onClick: () => apply({ ne: state.ne + 1 }) }),
   );
   root.querySelector('[data-row="presets"]').append(
     presetBar(presets, (p) => preset(presets.indexOf(p))),
@@ -227,6 +189,7 @@ function mount(root, ctx) {
     etaSlider.set(state.eta);
     vSlider.set(state.v0);
     rightTitle.innerHTML = `<b class="sde">Guided sampler</b> · η = ${fmt(state.eta)}`;
+    if (state.ne !== before.ne) pulse(rightPanel);
     tp.requestDraw();
     ctx.onState(state);
   }
@@ -243,6 +206,7 @@ function mount(root, ctx) {
     get: () => ({ ...state }),
     preset,
     resize: () => tp.draw(),
+    pause: () => tp.pause(),
     onKey(e) {
       if (e.key === ' ') tp.toggle();
       else if (e.key === '.') tp.stepBy(1);
@@ -252,8 +216,7 @@ function mount(root, ctx) {
       else return false;
       return true;
     },
-    destroy: () => tp.destroy(),
   };
 }
 
-export default { id: 'guidance', tab: 'Guidance', defaults, mount };
+export default { id: 'guidance', defaults, mount };

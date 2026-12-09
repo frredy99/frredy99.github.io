@@ -6,7 +6,7 @@ import { SpaceTimePanel } from '../plot/spacetime.js';
 import { theme } from '../plot/canvas.js';
 import { simulate, timeGrid } from '../core/samplers.js';
 import { makeRng } from '../core/rng.js';
-import { el, button } from '../ui/controls.js';
+import { el, button, fillRange } from '../ui/controls.js';
 
 const PLAY_SECONDS = 4;
 export const BINS = 160;
@@ -15,7 +15,6 @@ const N_HIGHLIGHT = 3;
 
 export function createTwoPanel({ leftCanvas, rightCanvas, onFrame, onTime, histFrac = 0.27 }) {
   const panels = [new SpaceTimePanel(leftCanvas, { histFrac }), new SpaceTimePanel(rightCanvas, { histFrac })];
-  const colors = [theme.ode, theme.sde];
   const runs = [null, null];
   const dirty = [true, true];
   let model = null; // { T, xLo, xHi, logDens, scoreFn, start, curves(t) }
@@ -31,8 +30,10 @@ export function createTwoPanel({ leftCanvas, rightCanvas, onFrame, onTime, histF
   let last = 0;
 
   // ---- transport controls ---------------------------------------------------
-  const playBtn = button({ label: '▶ Play', cls: 'wide', title: 'Space', onClick: () => (playing ? pause() : play()) });
-  const stepBtn = button({ label: 'Step ▸', title: '. (period) / , (comma)', onClick: () => stepBy(1) });
+  const PLAY = '<span class="ico ico-play"></span>Play <kbd>Space</kbd>';
+  const PAUSE = '<span class="ico ico-pause"></span>Pause <kbd>Space</kbd>';
+  const playBtn = button({ label: PLAY, cls: 'wide', title: 'Space', onClick: () => (playing ? pause() : play()) });
+  const stepBtn = button({ label: 'Step <kbd>.</kbd>', title: '. (period) forward, , (comma) back', onClick: () => stepBy(1) });
   const timeInput = el('input', { type: 'range', min: 0, max: 1000, step: 1, class: 'time' });
   const timeRead = el('span', { class: 'ctl-value time-read' });
   timeInput.addEventListener('input', () => {
@@ -71,6 +72,7 @@ export function createTwoPanel({ leftCanvas, rightCanvas, onFrame, onTime, histF
     const k = index();
     const t = grid[k];
     const curves = histFrac > 0 ? model.curves(t) : [];
+    const colors = [theme.ode, theme.sde]; // read per draw: the theme can change
     for (let side = 0; side < 2; side++) {
       const panel = panels[side].layout();
       panel.drawBase();
@@ -86,6 +88,7 @@ export function createTwoPanel({ leftCanvas, rightCanvas, onFrame, onTime, histF
       }
     }
     timeInput.value = Math.round(frac * 1000);
+    fillRange(timeInput);
     timeRead.textContent = `t = ${t.toFixed(2)}`;
     if (onFrame) onFrame({ k, t, grid, runs, steps });
   }
@@ -118,7 +121,7 @@ export function createTwoPanel({ leftCanvas, rightCanvas, onFrame, onTime, histF
     if (playing) return;
     if (frac >= 1) frac = 0;
     playing = true;
-    playBtn.innerHTML = '❚❚ Pause';
+    playBtn.innerHTML = PAUSE;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   }
@@ -127,7 +130,7 @@ export function createTwoPanel({ leftCanvas, rightCanvas, onFrame, onTime, histF
     if (playing) {
       playing = false;
       cancelAnimationFrame(raf);
-      playBtn.innerHTML = '▶ Play';
+      playBtn.innerHTML = PLAY;
     }
     if (onTime) onTime(frac);
   }
@@ -176,9 +179,5 @@ export function createTwoPanel({ leftCanvas, rightCanvas, onFrame, onTime, histF
     pause,
     toggle: () => (playing ? pause() : play()),
     stepBy,
-    destroy() {
-      playing = false;
-      cancelAnimationFrame(raf);
-    },
   };
 }

@@ -1,31 +1,249 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Different Paths, Same Distributions</title>
-  <meta name="description" content="Interactive comparison of the reverse-time SDE and the probability flow ODE on a 1D Gaussian mixture with an exact score.">
+  <meta name="description" content="Interactive comparison of the reverse-time SDE and the probability flow ODE on a 1D Gaussian mixture with an exact score, and of how classifier-free guidance breaks their agreement.">
   <link rel="icon" href="data:,">
+  <link rel="preload" href="vendor/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="vendor/katex/katex.min.css">
   <link rel="stylesheet" href="styles.css">
   <script defer src="vendor/katex/katex.min.js"></script>
   <script type="module" src="src/app.js"></script>
 </head>
 <body>
-  <div id="stage">
-    <header id="topbar">
-      <div class="brand">
-        <span class="brand-title">Different Paths, Same Distributions</span>
-        <span class="brand-sub">reverse-time SDE vs. probability flow ODE · exact score</span>
+  <header id="nav">
+    <a class="wordmark" href="#top" data-go="top">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="mark-ode" d="M2 5 C9 5, 12 12, 22 12"/>
+        <path class="mark-sde" d="M2 19 L5 16 L7 18 L10 14 L12 16 L15 12.5 L17 14 L19 11.5 L22 12"/>
+      </svg>
+      <span>Different Paths<span class="wordmark-sub">, Same Distributions</span></span>
+    </a>
+    <nav id="links" aria-label="Sections">
+      <span class="nav-ind" aria-hidden="true"></span>
+      <a href="#top" data-go="top">Overview</a>
+      <a href="#paths" data-go="paths">Paths</a>
+      <a href="#guidance" data-go="guidance">Guidance</a>
+      <a href="#takeaways" data-go="takeaways">Takeaways</a>
+    </nav>
+    <div class="nav-tools">
+      <a class="tool" href="https://github.com/frredy99/frredy99.github.io/tree/main/different-paths" target="_blank" rel="noopener">Source</a>
+      <button class="tool" id="theme-btn" type="button" title="Toggle light / dark (T)">Theme <kbd>T</kbd></button>
+      <button class="tool" id="keys-btn" type="button" title="Keyboard shortcuts (?)">Keys <kbd>?</kbd></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================================================================ overview -->
+    <section class="sec hero" id="top">
+      <div class="stage hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow reveal">Mathematical Principles of Diffusion Models · Fall 2026 · Final project</p>
+          <h1 class="reveal" style="--i:1">Different paths,<br>same distributions.</h1>
+          <p class="lead reveal" style="--i:2">The reverse-time SDE and the probability flow ODE move particles in
+            completely different ways, yet at every time their distributions agree. This page shows why, using an exact
+            score, and then shows what breaks once the score is guided.</p>
+          <div class="cta reveal" style="--i:3">
+            <a class="btn primary" href="#paths" data-go="paths">Explore the paths <span aria-hidden="true">→</span></a>
+            <a class="btn" href="#guidance" data-go="guidance">Guidance</a>
+          </div>
+          <dl class="facts reveal" style="--i:4">
+            <div><dt>Target</dt><dd>1D Gaussian mixture <span class="tex">p_0=\tfrac12\mathcal N(-m,v_0)+\tfrac12\mathcal N(m,v_0)</span></dd></div>
+            <div><dt>Score</dt><dd>closed form, no neural network</dd></div>
+            <div><dt>Samplers</dt><dd>one family indexed by <span class="tex">\eta\ge 0</span>: ODE at <span class="tex">\eta=0</span>, SDE at <span class="tex">\eta=1</span></dd></div>
+          </dl>
+        </div>
+        <figure class="card hero-fig reveal" style="--i:2">
+          <div class="cv"><canvas data-hero></canvas></div>
+          <figcaption>
+            <span class="key ode">probability flow ODE</span>
+            <span class="key sde">reverse-time SDE</span>
+            <span class="dim">same start particles · shading: the shared marginals <span class="tex">p_t</span></span>
+          </figcaption>
+        </figure>
       </div>
-      <nav id="tabs" aria-label="Scenes"></nav>
-    </header>
-    <main id="scene"></main>
-    <footer id="hints">
-      <span><kbd>←</kbd> <kbd>→</kbd> scene · <kbd>1</kbd>–<kbd>9</kbd> preset · <kbd>Space</kbd> play / pause · <kbd>,</kbd> <kbd>.</kbd> step · <kbd>R</kbd> redraw noise · <kbd>F</kbd> fullscreen</span>
-      <span>Mathematical Principles of Diffusion Models · Fall 2026</span>
-    </footer>
-  </div>
-  <noscript>This page needs JavaScript.</noscript>
+      <a class="scroll-cue" href="#paths" data-go="paths">Scroll, or press <kbd>→</kbd></a>
+    </section>
+
+    <!-- =================================================================== paths -->
+    <section class="sec" id="paths" data-scene="paths">
+      <div class="stage scene">
+        <div class="scene-head">
+          <div class="reveal">
+            <p class="eyebrow">01 · Paths</p>
+            <h2>One marginal family, many processes</h2>
+            <p class="claim">Both panels start from the <b>same particles</b> <span class="tex">x_T\sim p_T</span>
+              and use the <b>exact score</b>. Their paths differ, yet at every time the two histograms follow the
+              same <span class="tex">p_t</span>: the marginals do not pick out a process.</p>
+            <p class="ref">Lecture 3, slides 62, 66, 71 · Lecture A, slides 13, 24</p>
+          </div>
+          <div class="card eqbox reveal" style="--i:1">
+            <div class="tex display">x_{t-h}=x_t+\tfrac{1+\eta^2}{2}\,h\,s_t(x_t)+\eta\sqrt{h}\,z,\qquad z\sim\mathcal N(0,1)</div>
+            <div class="eqnote"><span class="tex">\eta=0</span>: Euler on the probability flow ODE ·
+              <span class="tex">\eta=1</span>: Euler–Maruyama on the reverse-time SDE</div>
+            <div class="eqnote"><span class="tex">p_0=\tfrac12\mathcal N(-m,v_0)+\tfrac12\mathcal N(m,v_0),\;\; dX_t=dW_t
+              \;\Rightarrow\; p_t=\tfrac12\mathcal N(-m,v_0{+}t)+\tfrac12\mathcal N(m,v_0{+}t)</span></div>
+          </div>
+        </div>
+        <div class="panels reveal" style="--i:2">
+          <div class="card panel">
+            <div class="panel-title"><span><b class="ode">Probability flow ODE</b> · η = 0</span><span class="stat" data-stat="0"></span></div>
+            <div class="cv"><canvas data-side="0"></canvas></div>
+          </div>
+          <div class="card panel" data-panel="1">
+            <div class="panel-title"><span data-title="1"></span><span class="stat" data-stat="1"></span></div>
+            <div class="cv"><canvas data-side="1"></canvas></div>
+          </div>
+        </div>
+        <div class="card controls reveal" style="--i:3">
+          <div class="row" data-row="sampler"></div>
+          <div class="row" data-row="transport"></div>
+          <div class="row" data-row="presets"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ guidance -->
+    <section class="sec" id="guidance" data-scene="guidance">
+      <div class="stage scene">
+        <div class="scene-head">
+          <div class="reveal">
+            <p class="eyebrow">02 · Guidance</p>
+            <h2>When the paths stop agreeing: guidance</h2>
+            <p class="claim">Swap the score for the classifier-free-guided field (class <span class="tex">c</span> = one
+              mixture component, both scores exact). At each <span class="tex">t</span> it is the score of a tilted density
+              <span class="tex">\tilde p_t</span>, but for <span class="tex">\omega\notin\{0,1\}</span> the family
+              <span class="tex">\{\tilde p_t\}</span> is not a marginal path. The η-family then no longer shares
+              marginals: ODE and SDE end at different laws, and neither is <span class="tex">\tilde p_0</span>.</p>
+            <p class="ref">Lecture 6, slides 9, 12, 14–16 · “the mismatch persists even with exact scores and exact
+              integration: it is in the dynamics, not the discretization” (slide 16)</p>
+          </div>
+          <div class="card eqbox reveal" style="--i:1">
+            <div class="eqrow"><b>guided score</b><span class="tex">s^{\rm CFG}_t(x)=\omega\,s_t(x\mid c)+(1-\omega)\,s_t(x)</span></div>
+            <div class="eqrow"><b>tilted density</b><span class="tex">\tilde p_t(x)\;\propto\;p_t(x)\,p_t(c\mid x)^{\omega}</span></div>
+            <div class="eqnote">start <span class="tex">x_T\sim\tilde p_T</span> · <span data-steps>512</span> steps · same sampler
+              <span class="tex">x_{t-h}=x_t+\tfrac{1+\eta^2}{2}h\,s^{\rm CFG}_t+\eta\sqrt h\,z</span></div>
+          </div>
+        </div>
+        <div class="panels three reveal" style="--i:2">
+          <div class="card panel">
+            <div class="panel-title"><span><b class="ode">Guided ODE</b> · η = 0</span></div>
+            <div class="cv"><canvas data-side="0"></canvas></div>
+          </div>
+          <div class="card panel" data-panel="1">
+            <div class="panel-title"><span data-title="1"></span></div>
+            <div class="cv"><canvas data-side="1"></canvas></div>
+          </div>
+          <div class="card panel">
+            <div class="panel-title"><span data-title="cmp"></span><span class="stat" data-stat="cmp"></span></div>
+            <div class="cv"><canvas data-plot="cmp"></canvas></div>
+          </div>
+        </div>
+        <div class="card controls reveal" style="--i:3">
+          <div class="row" data-row="main"></div>
+          <div class="row" data-row="transport"></div>
+          <div class="row" data-row="presets"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== takeaways -->
+    <section class="sec" id="takeaways">
+      <div class="stage scene summary">
+        <div class="reveal">
+          <p class="eyebrow">03 · Takeaways</p>
+          <h2>What the processes share, and what they do not</h2>
+        </div>
+        <div class="bento">
+          <article class="card tile t-shared reveal" style="--i:1">
+            <p class="tile-kicker">Shared</p>
+            <h3>The marginals <span class="tex">p_t</span></h3>
+            <p>With the exact score, every <span class="tex">\eta\ge 0</span> in</p>
+            <div class="tex display">d\bar x=-\tfrac{1+\eta^2}{2}\,\nabla\log p_t(\bar x)\,dt+\eta\,d\bar w</div>
+            <p>passes through every <span class="tex">p_t</span>. In its Fokker–Planck equation the score term gives
+              <span class="tex">-\tfrac{1+\eta^2}{2}\Delta p</span> and the noise gives
+              <span class="tex">+\tfrac{\eta^2}{2}\Delta p</span>; they always sum to
+              <span class="tex">-\tfrac12\Delta p</span>.</p>
+            <p class="note">The cancellation uses <span class="tex">p\,\nabla\log p=\nabla p</span>, so the drift
+              has to be built from the score of <span class="tex">p_t</span> itself.</p>
+          </article>
+
+          <article class="card tile t-paths reveal" style="--i:2">
+            <p class="tile-kicker">Not shared</p>
+            <h3>Sample paths</h3>
+            <p>At η = 0 each particle follows a smooth curve fixed by its start; at η &gt; 0 the paths jitter and
+              cross. Both histograms follow <span class="tex">p_t</span>, up to the error of the finite step.</p>
+            <dl class="nums">
+              <div><dt>KS at t = 0 · ODE</dt><dd class="ode">0.020</dd><small>η = 0</small></div>
+              <div><dt>KS at t = 0 · SDE</dt><dd class="sde">0.014</dd><small>η = 1</small></div>
+              <div><dt>sampling noise</dt><dd>≈ 0.010</dd><small>8000 particles</small></div>
+            </dl>
+            <p class="note"><b>Redraw noise</b> leaves every ODE path in place: all of its randomness sits in
+              <span class="tex">x_T</span>.</p>
+            <p class="ref">N = 256 steps, 8000 particles, v<sub>0</sub> = 0.05 · Lecture 3, slides 62, 66, 71</p>
+          </article>
+
+          <article class="card tile t-guid reveal" style="--i:3">
+            <p class="tile-kicker">Not shared</p>
+            <h3>Response to a changed score</h3>
+            <p>With a guided score field the η-family no longer shares marginals: ODE and SDE end at different
+              distributions, and neither is the tilted density.</p>
+            <dl class="nums">
+              <div><dt>tilted <span class="tex">\tilde p_0</span> · mean</dt><dd>1.190</dd><small>sd 0.592</small></div>
+              <div><dt>guided ODE · mean</dt><dd class="ode">1.643</dd><small>sd 0.446</small></div>
+              <div><dt>guided SDE · mean</dt><dd class="sde">1.432</dd><small>sd 0.561</small></div>
+            </dl>
+            <p class="note"><b>Control:</b> at ω = 1 the same code ends on the conditional
+              <span class="tex">p_0(\cdot\mid c)</span> for both samplers (means 1.008 and 1.003 against 1.000).</p>
+            <p class="ref">End of the run (t = 0), ω = 3, v<sub>0</sub> = 0.5 · Lecture 6, slides 9, 12, 14–16</p>
+          </article>
+
+          <article class="card tile t-model reveal" style="--i:4">
+            <p class="tile-kicker">Setup</p>
+            <h3>Toy model</h3>
+            <p><span class="tex">p_0=\tfrac12\mathcal N(-m,v_0)+\tfrac12\mathcal N(m,v_0)</span>, forward process
+              <span class="tex">dX_t=dW_t</span>, runs from <span class="tex">T=4</span> to <span class="tex">0</span>.</p>
+            <div class="tex display">s_t(x)=\frac{m\tanh\!\big(mx/(v_0+t)\big)-x}{v_0+t}</div>
+            <p class="ref">Exact score, no neural network. Plain JavaScript and Canvas, no build step.</p>
+          </article>
+
+          <article class="card tile t-refs reveal" style="--i:5">
+            <p class="tile-kicker">References</p>
+            <ol class="refs">
+              <li>T. Moon, <i>Mathematical Principles of Diffusion Models</i>, lecture notes, Fall 2026: Lectures 3, A, 6.</li>
+              <li>C.-H. Lai, Y. Song, D. Kim, Y. Mitsufuji, S. Ermon, <i>The Principles of Diffusion Models</i>, arXiv:2510.21890.</li>
+              <li>B. D. O. Anderson, “Reverse-time diffusion equation models,” <i>Stoch. Proc. Appl.</i> 12(3):313–326, 1982.</li>
+              <li>Y. Song et al., “Score-Based Generative Modeling through Stochastic Differential Equations,” ICLR 2021.</li>
+              <li>J. Ho, T. Salimans, “Classifier-Free Diffusion Guidance,” arXiv:2207.12598, 2022.</li>
+              <li>A. Bradley, P. Nakkiran, “Classifier-Free Guidance is a Predictor-Corrector,” arXiv:2408.09000, 2024.</li>
+            </ol>
+          </article>
+        </div>
+        <footer class="site-foot reveal" style="--i:6">
+          <span>Different Paths, Same Distributions · Mathematical Principles of Diffusion Models · Fall 2026</span>
+          <span><a href="https://github.com/frredy99/frredy99.github.io/tree/main/different-paths" target="_blank" rel="noopener">Source and README</a> ·
+            <a href="#top" data-go="top">Back to top ↑</a></span>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="keys">
+    <h3>Keyboard</h3>
+    <dl class="keys">
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>previous / next section</dd></div>
+      <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>preset of the current section</dd></div>
+      <div><dt><kbd>Space</kbd></dt><dd>play / pause</dd></div>
+      <div><dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>one step back / forward</dd></div>
+      <div><dt><kbd>R</kbd> · <kbd>Shift</kbd>+<kbd>R</kbd></dt><dd>redraw the stepwise noise / reset it</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>light / dark theme</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>fullscreen</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>this list</dd></div>
+    </dl>
+    <form method="dialog"><button class="btn" type="submit">Close <kbd>Esc</kbd></button></form>
+  </dialog>
+  <noscript><p class="noscript">The figures on this page need JavaScript.</p></noscript>
 </body>
 </html>

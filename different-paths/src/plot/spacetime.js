@@ -69,6 +69,7 @@ export class SpaceTimePanel {
     const { xLo, xHi } = this.domain;
     const column = new Float64Array(HEAT_ROWS);
     const [hr, hg, hb] = theme.heat;
+    const [br, bg, bb] = theme.heatBase;
     for (let j = 0; j < HEAT_COLS; j++) {
       const t = this.tx.at((j + 0.5) / HEAT_COLS);
       let peak = -Infinity;
@@ -80,14 +81,15 @@ export class SpaceTimePanel {
       for (let i = 0; i < HEAT_ROWS; i++) {
         const v = Math.pow(Math.exp(column[i] - peak), 0.8);
         const o = 4 * (i * HEAT_COLS + j);
-        img.data[o] = 255 + (hr - 255) * v;
-        img.data[o + 1] = 255 + (hg - 255) * v;
-        img.data[o + 2] = 255 + (hb - 255) * v;
+        img.data[o] = br + (hr - br) * v;
+        img.data[o + 1] = bg + (hg - bg) * v;
+        img.data[o + 2] = bb + (hb - bb) * v;
         img.data[o + 3] = 255;
       }
     }
     hctx.putImageData(img, 0, 0);
     this.heatDirty = false;
+    this.heatVersion = theme.version;
   }
 
   // Clear, draw the density heatmap, the frame and both axes.
@@ -96,7 +98,7 @@ export class SpaceTimePanel {
     const R = remPx();
     ctx.clearRect(0, 0, this.w, this.h);
     if (this.logDens) {
-      if (this.heatDirty) this.buildHeat();
+      if (this.heatDirty || this.heatVersion !== theme.version) this.buildHeat();
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(this.heat, plot.x, plot.y, plot.w, plot.h);
     }

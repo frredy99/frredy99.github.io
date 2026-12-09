@@ -26,6 +26,20 @@ export function renderTex(root) {
   }
 }
 
+// Paint the part of a range input's track left of the thumb (styles.css reads --fill).
+export function fillRange(input) {
+  const min = Number(input.min);
+  const max = Number(input.max);
+  input.style.setProperty('--fill', `${(100 * (Number(input.value) - min)) / (max - min)}%`);
+}
+
+// Restart the CSS `pulse` animation on a node.
+export function pulse(node) {
+  node.classList.remove('pulse');
+  void node.offsetWidth;
+  node.classList.add('pulse');
+}
+
 // Labelled range input. `format(value)` renders the read-out. Values may be
 // mapped through `values` (an array) so a slider can step through a list.
 export function slider({ label, min, max, step, value, values, format = String, onInput, title }) {
@@ -43,6 +57,7 @@ export function slider({ label, min, max, step, value, values, format = String, 
   const toValue = () => (values ? values[Number(input.value)] : Number(input.value));
   const show = () => {
     read.innerHTML = format(toValue());
+    fillRange(input);
   };
   const set = (v) => {
     input.value = values ? Math.max(0, values.indexOf(v)) : v;

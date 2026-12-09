@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Browser smoke test: serves the site, drives headless Chrome over the DevTools
-// protocol through every scene of every variant, and fails on any console
-// error, blank canvas, overflowing scene, or broken keyboard / hash behaviour.
+// protocol through every section at two viewport sizes, and fails on any
+// console error, blank canvas, overflowing section, or broken keyboard, hash
+// or theme behaviour.
 //
 //   node --experimental-websocket tools/smoke.mjs [screenshot-dir]
 //
@@ -13,13 +14,14 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VARIANTS } from '../src/variants.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = process.argv[2] ? path.resolve(process.argv[2]) : null;
 const HTTP_PORT = 8791;
 const CDP_PORT = 9351;
 const BASE = `http://127.0.0.1:${HTTP_PORT}/`;
+const SECTIONS = ['top', 'paths', 'guidance', 'takeaways'];
+const VIEWPORTS = [[1600, 900], [1280, 720], [1440, 900]];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const failures = [];
@@ -102,21 +104,26 @@ async function main() {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Log.enable');
-  await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
-
   const evaluate = async (expression) => {
     const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
     return result.value;
   };
+  const ready = () => retry(() => evaluate('document.documentElement.dataset.ready === "1"'), 'page ready');
+  // Go through a blank page so a URL that differs only in its hash still loads afresh.
   const load = async (url) => {
+    await send('Page.navigate', { url: 'about:blank' });
     await send('Page.navigate', { url });
-    await retry(() => evaluate('document.documentElement.dataset.ready === "1" && !!document.querySelector(".scene")'), `page ${url}`);
-    await sleep(500);
+    await ready();
+    await sleep(600);
   };
-  const KEYCODES = { ArrowRight: 39, ArrowLeft: 37, ' ': 32 };
+  const KEYS = {
+    ArrowRight: { code: 'ArrowRight', vk: 39 }, ArrowLeft: { code: 'ArrowLeft', vk: 37 }, ' ': { code: 'Space', vk: 32 },
+    Escape: { code: 'Escape', vk: 27 }, '?': { code: 'Slash', vk: 191, modifiers: 8 },
+  };
   const press = async (key) => {
-    const params = { key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: KEYCODES[key] || key.toUpperCase().charCodeAt(0) };
+    const k = KEYS[key] || { code: key, vk: key.toUpperCase().charCodeAt(0) };
+    const params = { key, code: k.code, windowsVirtualKeyCode: k.vk, modifiers: k.modifiers || 0 };
     await send('Input.dispatchKeyEvent', { type: 'keyDown', ...params });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', ...params });
     await sleep(350);
@@ -127,74 +134,131 @@ async function main() {
     const { data } = await send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(path.join(outDir, `${name}.png`), Buffer.from(data, 'base64'));
   };
-  // The hash is written after a short debounce, so poll for it.
-  const hashStartsWith = async (prefix) => {
+  const poll = async (expression, tries = 40) => {
     try {
-      return await retry(async () => (await evaluate('location.hash')).startsWith(prefix), 'hash', 30);
+      return await retry(() => evaluate(expression), expression, tries);
     } catch {
       return false;
     }
   };
-  const canvasColours = () => evaluate(`[...document.querySelectorAll('canvas')].map((c) => {
+  // In view = marked active and the scroll has settled on it.
+  const inView = (id) => poll(`(() => {
+    const s = document.getElementById('${id}');
+    return s.classList.contains('active') && Math.abs(s.getBoundingClientRect().top) < 1.5;
+  })()`);
+  // The hash is written after a short debounce, so poll for it.
+  const hashIs = (id) => poll(id === 'top' ? 'location.hash === ""' : `location.hash.startsWith('#${id}')`);
+  const canvasColours = (id) => evaluate(`[...document.querySelectorAll('#${id} canvas')].map((c) => {
     const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     const seen = new Set();
     for (let i = 0; i < d.length; i += 4 * 53) seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
     return seen.size;
   })`);
-  const sceneFits = () => evaluate(`(() => {
-    const s = document.querySelector('.scene');
-    const stage = document.getElementById('stage');
-    return s.scrollHeight <= s.clientHeight + 1 && s.scrollWidth <= s.clientWidth + 1
-      && stage.scrollHeight <= stage.clientHeight + 1;
+  // Nothing may overflow: the page sideways, the content box, or any card
+  // (cards clip their content, so an overflow there would hide text).
+  const fits = (id) => evaluate(`(() => {
+    const tight = (n) => n.scrollHeight <= n.clientHeight + 1 && n.scrollWidth <= n.clientWidth + 1;
+    const root = document.documentElement;
+    const stage = document.querySelector('#${id} .stage');
+    const r = stage.getBoundingClientRect();
+    const bad = [];
+    if (root.scrollWidth > root.clientWidth + 1) bad.push('page is wider than the viewport');
+    if (!tight(stage)) {
+      const out = [...stage.querySelectorAll('*')].filter((n) => {
+        const b = n.getBoundingClientRect();
+        return b.bottom > r.bottom + 0.5 || b.right > r.right + 0.5;
+      }).slice(0, 4).map((n) => n.tagName.toLowerCase() + '.' + n.className);
+      bad.push('content box overflows by ' + (stage.scrollWidth - stage.clientWidth) + ' x ' + (stage.scrollHeight - stage.clientHeight) + ' px: ' + out.join(', '));
+    }
+    if (r.top < document.getElementById('nav').getBoundingClientRect().bottom - 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) bad.push('content box leaves the viewport');
+    for (const card of stage.querySelectorAll('.card')) if (!tight(card)) bad.push('card overflows: ' + card.className);
+    return bad;
   })()`);
 
-  for (const [variant, ids] of Object.entries(VARIANTS)) {
-    console.log(`variant ${variant}`);
-    const scenes = [...ids, 'summary'];
-    await load(`${BASE}?v=${variant}`);
-    check((await evaluate('document.querySelectorAll("#tabs .tab").length')) === scenes.length, `${variant}: ${scenes.length} tabs`);
-    for (let i = 0; i < scenes.length; i++) {
-      const id = scenes[i];
-      check(await hashStartsWith(`#${id}`), `${variant}/${id}: hash names the scene`);
-      check(await sceneFits(), `${variant}/${id}: fits the stage without overflow`);
-      if (id !== 'summary') {
-        const presetCount = await evaluate('document.querySelectorAll(".preset").length');
-        for (let p = 1; p <= presetCount; p++) {
-          await press(String(p));
-          await sleep(p === 1 ? 900 : 300);
-          const colours = await canvasColours();
-          check(colours.length > 0 && colours.every((n) => n >= 8), `${variant}/${id}: preset ${p} draws every canvas (${colours.join(', ')} colours)`);
-          await screenshot(`${variant}-${i + 1}-${id}-preset${p}`);
-        }
-      } else {
-        await screenshot(`${variant}-${i + 1}-${id}`);
+  for (const [width, height] of VIEWPORTS) {
+    const tag = `${width}x${height}`;
+    console.log(tag);
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await load(BASE);
+    check((await evaluate('document.querySelectorAll("#links a").length')) === SECTIONS.length, `${tag}: ${SECTIONS.length} navigation links`);
+    for (let i = 0; i < SECTIONS.length; i++) {
+      const id = SECTIONS[i];
+      check(await inView(id), `${tag}/${id}: section is in view`);
+      check(await hashIs(id), `${tag}/${id}: hash names the section`);
+      check((await evaluate(`document.querySelector('#links a.on').dataset.go`)) === id, `${tag}/${id}: navigation marks the section`);
+      // The entrance transitions shift content; measure once they have finished.
+      await evaluate('Promise.allSettled(document.getAnimations().map((a) => a.finished)).then(() => true)');
+      const overflow = await fits(id);
+      check(overflow.length === 0, `${tag}/${id}: fits without overflow${overflow.length ? ` (${overflow.join('; ')})` : ''}`);
+      const presetCount = await evaluate(`document.querySelectorAll('#${id} .preset').length`);
+      for (let p = 1; p <= presetCount; p++) {
+        await press(String(p));
+        await sleep(p === 1 ? 900 : 300);
+        const colours = await canvasColours(id);
+        check(colours.length > 0 && colours.every((n) => n >= 8), `${tag}/${id}: preset ${p} draws every canvas (${colours.join(', ')} colours)`);
+        await screenshot(`${tag}-${i + 1}-${id}-preset${p}`);
       }
-      if (i < scenes.length - 1) await press('ArrowRight');
+      if (!presetCount) {
+        await sleep(700);
+        const colours = await canvasColours(id);
+        check(colours.every((n) => n >= 8), `${tag}/${id}: draws every canvas (${colours.join(', ') || 'none'})`);
+        await screenshot(`${tag}-${i + 1}-${id}`);
+      }
+      if (i < SECTIONS.length - 1) await press('ArrowRight');
     }
     await press('ArrowLeft');
-    check(await hashStartsWith(`#${scenes[scenes.length - 2]}`), `${variant}: ArrowLeft goes back one scene`);
+    check(await inView(SECTIONS[SECTIONS.length - 2]), `${tag}: ArrowLeft goes back one section`);
   }
 
   console.log('interaction');
-  await load(`${BASE}?v=V1#paths`);
+  await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+  await load(`${BASE}#paths`);
+  check(await inView('paths'), 'a hash opens its section');
   await press('2');
   await sleep(500);
   const hash = await evaluate('location.hash');
   check(hash.includes('N=8'), `preset 2 is written to the hash (${hash})`);
   await send('Page.reload');
-  await retry(() => evaluate('document.documentElement.dataset.ready === "1" && !!document.querySelector(".scene")'), 'reload');
-  await sleep(500);
-  const stepsShown = await evaluate(`[...document.querySelectorAll('.ctl')].find((c) => c.textContent.includes('steps N')).querySelector('.ctl-value').textContent`);
+  await ready();
+  await sleep(600);
+  const stepsShown = await evaluate(`[...document.querySelectorAll('#paths .ctl')].find((c) => c.textContent.includes('steps N')).querySelector('.ctl-value').textContent`);
   check(stepsShown === '8', `reload restores the state from the hash (steps N = ${stepsShown})`);
   await press(' ');
-  check((await evaluate('document.querySelector(".transport .btn").textContent')).includes('Pause'), 'Space starts playback');
+  check((await evaluate('document.querySelector("#paths .transport .btn").textContent')).includes('Pause'), 'Space starts playback');
   await press(' ');
-  check((await evaluate('document.querySelector(".transport .btn").textContent')).includes('Play'), 'Space pauses playback');
+  check((await evaluate('document.querySelector("#paths .transport .btn").textContent')).includes('Play'), 'Space pauses playback');
   const before = await evaluate('location.hash');
   await press('r');
   await sleep(400);
   const after = await evaluate('location.hash');
   check(before !== after && after.includes('ne=1'), `R redraws the noise (${after})`);
+
+  await press('?');
+  check(await evaluate('document.getElementById("keys").open'), '? opens the shortcut list');
+  await press('Escape');
+  check(!(await evaluate('document.getElementById("keys").open')), 'Escape closes it');
+
+  console.log('dark theme');
+  const lightBg = await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--bg")');
+  await load(BASE);
+  await press('t');
+  await sleep(600);
+  check((await evaluate('document.documentElement.dataset.theme')) === 'dark', 'T switches to the dark theme');
+  check((await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--bg")')) !== lightBg, 'the page colours change');
+  check((await evaluate('location.search')).includes('theme=dark'), 'the theme is written to the URL');
+  for (let i = 0; i < SECTIONS.length; i++) {
+    const id = SECTIONS[i];
+    check(await inView(id), `dark/${id}: section is in view`);
+    await sleep(900);
+    const colours = await canvasColours(id);
+    check(colours.every((n) => n >= 8), `dark/${id}: draws every canvas (${colours.join(', ') || 'none'})`);
+    await screenshot(`dark-${i + 1}-${id}`);
+    if (i < SECTIONS.length - 1) await press('ArrowRight');
+  }
+  await load(`${BASE}?theme=dark#guidance?omega=1`);
+  check((await evaluate('document.documentElement.dataset.theme')) === 'dark' && (await inView('guidance')), 'theme and section are restored from the URL');
+  const omegaShown = await evaluate(`[...document.querySelectorAll('#guidance .ctl')].find((c) => c.textContent.includes('guidance weight')).querySelector('.ctl-value').textContent`);
+  check(omegaShown === '1.0', `the section state is restored from the URL (ω = ${omegaShown})`);
 
   check(pageErrors.length === 0, `no console errors or exceptions${pageErrors.length ? `: ${pageErrors.join(' | ')}` : ''}`);
   ws.close();

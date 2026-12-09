@@ -1,11 +1,12 @@
-// Scene 1 - One marginal family, many processes (Lecture 3, slides 62, 66, 71).
+// Section 1 - One marginal family, many processes (Lecture 3, slides 62, 66, 71).
+// The text and layout are in index.html (#paths); this module adds the figures and controls.
 
 import { pdf, logPdf, score, cdf, sampleMarginal } from '../core/gmm.js';
 import { ksHist } from '../core/metrics.js';
 import { makeRng } from '../core/rng.js';
 import { theme } from '../plot/canvas.js';
 import { createTwoPanel, BINS } from './twopanel.js';
-import { el, slider, button, presetBar, renderTex, fmt } from '../ui/controls.js';
+import { el, slider, button, presetBar, pulse, fmt } from '../ui/controls.js';
 
 const T = 4;
 const N_PARTICLES = 8000;
@@ -27,44 +28,10 @@ function mount(root, ctx) {
   if (!STEP_CHOICES.includes(state.N)) state.N = defaults.N;
   state.eta = Math.min(1, Math.max(0, state.eta));
 
-  root.innerHTML = `
-    <section class="scene">
-      <div class="scene-head">
-        <div>
-          <h2>One marginal family, many processes</h2>
-          <p class="claim">Both panels start from the <b>same particles</b> <span class="tex">x_T\\sim p_T</span>
-          and use the <b>exact score</b>. Their paths differ, yet at every time the two histograms follow the
-          same <span class="tex">p_t</span>: the marginals do not pick out a process.</p>
-          <p class="ref">Lecture 3, slides 62, 66, 71 · Lecture A, slides 13, 24</p>
-        </div>
-        <div class="eqbox">
-          <div class="tex display">x_{t-h}=x_t+\\tfrac{1+\\eta^2}{2}\\,h\\,s_t(x_t)+\\eta\\sqrt{h}\\,z,\\qquad z\\sim\\mathcal N(0,1)</div>
-          <div class="eqnote"><span class="tex">\\eta=0</span>: Euler on the probability flow ODE ·
-          <span class="tex">\\eta=1</span>: Euler–Maruyama on the reverse-time SDE</div>
-          <div class="eqnote"><span class="tex">p_0=\\tfrac12\\mathcal N(-m,v_0)+\\tfrac12\\mathcal N(m,v_0),\\;\\; dX_t=dW_t
-          \\;\\Rightarrow\\; p_t=\\tfrac12\\mathcal N(-m,v_0{+}t)+\\tfrac12\\mathcal N(m,v_0{+}t)</span></div>
-        </div>
-      </div>
-      <div class="panels">
-        <div class="panel">
-          <div class="panel-title"><span><b class="ode">Probability flow ODE</b> · η = 0</span><span class="stat" data-stat="0"></span></div>
-          <div class="cv"><canvas data-side="0"></canvas></div>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span data-title="1"></span><span class="stat" data-stat="1"></span></div>
-          <div class="cv"><canvas data-side="1"></canvas></div>
-        </div>
-      </div>
-      <div class="controls">
-        <div class="row" data-row="sampler"></div>
-        <div class="row" data-row="transport"></div>
-        <div class="row" data-row="presets"></div>
-      </div>
-    </section>`;
-  renderTex(root);
 
   const stats = [root.querySelector('[data-stat="0"]'), root.querySelector('[data-stat="1"]')];
   const rightTitle = root.querySelector('[data-title="1"]');
+  const rightPanel = root.querySelector('[data-panel="1"]');
   let P = null;
   let X = 0;
 
@@ -77,8 +44,9 @@ function mount(root, ctx) {
         const run = runs[side];
         const ks = ksHist(run.hist, k * BINS, BINS, -X, X, N_PARTICLES, run.below[k], (x) => cdf(x, t, P));
         const off = run.below[k] + run.above[k];
-        stats[side].innerHTML = `KS to p<sub>t</sub> = ${fmt(ks, 3)} (noise ≈ ${fmt(floor, 3)})`
-          + (off ? ` · ${off} outside plot` : '');
+        stats[side].innerHTML = `<span class="chip"><span>KS to p<sub>t</sub></span><b>${fmt(ks, 3)}</b></span>`
+          + `<span class="chip">noise ≈ ${fmt(floor, 3)}</span>`
+          + (off ? `<span class="chip">${off} outside plot</span>` : '');
       }
     },
     onTime(frac) {
@@ -120,14 +88,14 @@ function mount(root, ctx) {
     onInput: (v) => apply({ m: v }),
   });
   const vSlider = slider({
-    label: 'variance v₀', min: 0.01, max: 1, step: 0.01, value: state.v0, format: (v) => fmt(v),
+    label: 'variance v<sub>0</sub>', min: 0.01, max: 1, step: 0.01, value: state.v0, format: (v) => fmt(v),
     onInput: (v) => apply({ v0: v }),
   });
   root.querySelector('[data-row="sampler"]').append(etaSlider.el, stepSlider.el, mSlider.el, vSlider.el);
   root.querySelector('[data-row="transport"]').append(
     tp.transport,
-    button({ label: 'Redraw noise', title: 'R — same start particles, new stepwise noise', onClick: () => apply({ ne: state.ne + 1 }) }),
-    button({ label: 'Reset seed', title: 'Shift+R — back to the original noise', onClick: () => apply({ ne: 0 }) }),
+    button({ label: 'Redraw noise <kbd>R</kbd>', title: 'R: same start particles, new stepwise noise', onClick: () => apply({ ne: state.ne + 1 }) }),
+    button({ label: 'Reset seed', title: 'Shift+R: back to the original noise', onClick: () => apply({ ne: 0 }) }),
   );
   root.querySelector('[data-row="presets"]').append(
     presetBar(presets, (p) => preset(presets.indexOf(p))),
@@ -147,6 +115,7 @@ function mount(root, ctx) {
     mSlider.set(state.m);
     vSlider.set(state.v0);
     rightTitle.innerHTML = titleFor(state.eta);
+    if (state.ne !== before.ne) pulse(rightPanel);
     tp.requestDraw();
     ctx.onState(state);
   }
@@ -165,6 +134,7 @@ function mount(root, ctx) {
     get: () => ({ ...state }),
     preset,
     resize: () => tp.draw(),
+    pause: () => tp.pause(),
     onKey(e) {
       if (e.key === ' ') tp.toggle();
       else if (e.key === '.') tp.stepBy(1);
@@ -174,8 +144,7 @@ function mount(root, ctx) {
       else return false;
       return true;
     },
-    destroy: () => tp.destroy(),
   };
 }
 
-export default { id: 'paths', tab: 'Paths', defaults, mount };
+export default { id: 'paths', defaults, mount };

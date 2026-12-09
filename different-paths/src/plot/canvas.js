@@ -1,17 +1,43 @@
 // Small canvas helpers shared by all plots.
 
+// Colours used by every canvas. The values below are the light theme; the
+// page calls syncTheme() to copy the active CSS theme over them.
 export const theme = {
-  ink: '#1a1a1a',
-  muted: '#5b6670',
-  faint: '#d5dbe1',
+  ink: '#15171c',
+  muted: '#5c6572',
+  faint: '#e0e4ea',
   bg: '#ffffff',
-  ode: '#0072B2',
-  sde: '#D55E00',
-  third: '#009E73',
+  ode: '#0072b2',
+  sde: '#d55e00',
+  third: '#009e73',
   heat: [150, 168, 186],
+  heatBase: [255, 255, 255],
+  version: 0,
 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+export const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+
+function hexToRgb(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+// Copy the colours of the active CSS theme (#rrggbb custom properties on
+// :root) into `theme`. Cached heatmaps are rebuilt when `version` changes.
+export function syncTheme() {
+  const css = getComputedStyle(document.documentElement);
+  const get = (name) => css.getPropertyValue(name).trim();
+  theme.ink = get('--ink');
+  theme.muted = get('--muted');
+  theme.faint = get('--line');
+  theme.bg = get('--surface');
+  theme.ode = get('--ode');
+  theme.sde = get('--sde');
+  theme.third = get('--third');
+  theme.heat = hexToRgb(get('--heat'));
+  theme.heatBase = hexToRgb(theme.bg);
+  theme.version += 1;
+}
 
 // 1rem in CSS pixels. The app scales the root font size with the stage, so
 // sizing canvas text in rem keeps it in proportion on any screen.

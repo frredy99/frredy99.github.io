@@ -54,39 +54,48 @@ distribution that sampling ends at" (slide 16).
 
 ## 2. How to use it
 
-The page is one 16:9 stage with a scene per tab.
+The site is one page with four full-height sections: Overview, Paths, Guidance and Takeaways. Scroll, use the
+navigation bar, or use the keyboard. The layout scales with the window; it is designed for desktop and projector
+screens, not for phones.
 
 | Key | Action |
 |---|---|
-| `←` `→` (or PageUp / PageDown) | previous / next scene |
-| `1`–`9` | apply a preset of the current scene |
+| `←` `→` (also `↑` `↓`, PageUp / PageDown) | previous / next section |
+| `1`–`9` | apply a preset of the current section |
 | `Space` | play / pause |
 | `,` `.` | one step back / forward |
 | `R`, `Shift+R` | redraw the stepwise noise / reset it |
+| `T` | light / dark theme |
 | `F` | fullscreen |
+| `?` | list of shortcuts |
 
-The URL hash stores the scene and its parameters, so reloading restores the same picture.
+The URL stores the section, its parameters and the theme, so reloading restores the same picture.
 
-1. **Paths.** Left: ODE ($\eta=0$). Right: adjustable $\eta\in[0,1]$. Both use the same start particles
+1. **Overview.** The claim in one paragraph and a looping figure: the same start particles carried by the ODE and by
+   the SDE over the shared marginals. Each loop keeps the ODE paths and redraws the SDE noise.
+2. **Paths.** Left: ODE ($\eta=0$). Right: adjustable $\eta\in[0,1]$. Both use the same start particles
    $x_T\sim p_T$. Each panel shows trajectories over a heatmap of $p_t$ and, on its right, the histogram of 8000
    particles at the current time against the analytic $p_t$, with the Kolmogorov–Smirnov (KS) distance.
    Controls: $\eta$ (with the score coefficient $(1+\eta^2)/2$), step count $N$, time, play / step,
    *Redraw noise* (same starts, new noise), *Reset seed*, and the target parameters $m$, $v_0$.
    Presets: `1` plays ODE against SDE; `2` uses only $N=8$ steps.
-2. **Guidance.** Controls: guidance weight $\omega\in[0,5]$, class $c$, $\eta$, and the mode variance $v_0$, which sets
+3. **Guidance.** Controls: guidance weight $\omega\in[0,5]$, class $c$, $\eta$, and the mode variance $v_0$, which sets
    how much the two classes overlap. The two panels show the guided ODE and the guided $\eta$-sampler over a heatmap of
    the tilted family $\tilde p_t$. The chart on the right overlays, at the current time, both particle histograms,
    the tilted density (dashed) and the conditional density (dotted), and lists their means and standard deviations.
    Presets: `1` sets $\omega=1$; `2` sets $\omega=3$.
-3. **Takeaways.** One summary screen.
+4. **Takeaways.** What the samplers share and what they do not, with the numbers of section 4 below, the toy model
+   and the references.
 
 ## 3. Implementation
 
 Plain HTML, CSS and JavaScript (ES modules) with the Canvas API. There is no build step and no framework.
-KaTeX 0.19.1 is vendored under `vendor/katex/` for the formulas.
+KaTeX 0.19.1 (formulas) and the Inter typeface are vendored under `vendor/`.
 
 ```
-index.html, styles.css
+index.html     all text and layout: navigation, the four sections, the shortcut list
+styles.css     layout, light and dark themes
+src/app.js     shell: scaling, section in view, keyboard, theme, URL state
 src/core/      math with no DOM dependency (unit-tested under Node)
   gmm.js       density, score, class-conditional score, CDF of the mixture
   samplers.js  time grids and the eta-family sampler
@@ -95,12 +104,17 @@ src/core/      math with no DOM dependency (unit-tested under Node)
   special.js   erfc (for the CDF)
   metrics.js   KS distance
 src/plot/      canvas helpers, the space-time panel, a generic 2D plot
-src/scenes/    paths.js, guidance.js, summary.js and the shared twopanel.js
-src/variants.js  which scenes the site contains
+src/scenes/    hero.js (overview figure), paths.js, guidance.js and the shared twopanel.js
+src/ui/        control widgets
 test/          unit tests (node --test)
-tools/smoke.mjs  headless-Chrome test of every scene
+tools/smoke.mjs  headless-Chrome test of every section
 ```
 
+- **Page structure.** The text is static HTML; the scripts only add figures and controls. Each section is one
+  viewport high and the page snaps from section to section. `app.js` sets `1rem = min(width / 80, height / 45)`, so
+  the 80 × 42 rem content box of a section always fits under the navigation bar and scales as one piece.
+- **Themes.** All colours are CSS custom properties. `syncTheme` in `src/plot/canvas.js` copies them into the canvas
+  code, so the figures follow the light or dark theme of the page.
 - **One sampler, two score fields.** `simulate` in `samplers.js` implements the step above for a given score
   function. The Paths scene passes the exact score, the Guidance scene passes $s^{\rm CFG}$; nothing else differs.
 - **Randomness.** Start particles and stepwise noise use separate seeded streams. *Redraw noise* changes only the
@@ -110,15 +124,15 @@ tools/smoke.mjs  headless-Chrome test of every scene
   with $N$ steps. Guidance uses 6000 particles and 512 steps.
 - **Guidance start.** Guided runs start from $\tilde p_T$, as slide 14 of Lecture 6 assumes. The tilted density is
   tabulated on a grid (trapezoid rule) and sampled by inverse CDF.
-- **Additional scenes.** The repository also contains two scenes that are not part of the submitted site,
-  `coupling.js` (exact 1D flow map and forward posterior) and `solvers.js` (DDIM, DPM-Solver-2), with their
-  supporting functions in `src/core/`. `src/variants.js` selects the scenes; `?v=V1` in the URL shows all of them.
+- **Unused helpers.** `src/core/` also contains functions the page does not call (the exact 1D flow map, the forward
+  posterior, DDIM and DPM-Solver-2 steps, a Wasserstein distance). They belong to two earlier scenes that were
+  removed from the site and are still covered by the unit tests.
 
 ### Checks
 
 ```
 node --test                                         # 24 unit tests
-node --experimental-websocket tools/smoke.mjs out/  # every scene and preset in headless Chrome
+node --experimental-websocket tools/smoke.mjs out/  # every section and preset, three window sizes, both themes
 ```
 
 The unit tests relevant to the submitted site cover: the score against a finite difference of $\log p_t$; the
@@ -163,4 +177,5 @@ All URLs are relative, so the folder works from any path.
 5. J. Ho, T. Salimans, "Classifier-Free Diffusion Guidance," arXiv:2207.12598, 2022 (short version at the NeurIPS 2021 Workshop on Deep Generative Models and Downstream Applications).
 6. A. Bradley, P. Nakkiran, "Classifier-Free Guidance is a Predictor-Corrector," arXiv:2408.09000, 2024.
 
-KaTeX (MIT licence) is included under `vendor/katex/`.
+KaTeX (MIT licence) is included under `vendor/katex/` and the Inter typeface (SIL Open Font License 1.1) under
+`vendor/inter/`.
