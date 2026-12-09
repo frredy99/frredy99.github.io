@@ -90,7 +90,7 @@ The URL stores the section, its parameters and the theme, so reloading restores 
 ## 3. Implementation
 
 Plain HTML, CSS and JavaScript (ES modules) with the Canvas API. There is no build step and no framework.
-KaTeX 0.19.1 (formulas) and the Inter typeface are vendored under `vendor/`.
+KaTeX 0.19.1 (formulas) and two typefaces, Inter (text) and Source Serif 4 (headings), are vendored under `vendor/`.
 
 ```
 index.html     all text and layout: navigation, the four sections, the shortcut list
@@ -180,5 +180,5 @@ All URLs are relative, so the folder works from any path.
 5. J. Ho, T. Salimans, "Classifier-Free Diffusion Guidance," arXiv:2207.12598, 2022 (short version at the NeurIPS 2021 Workshop on Deep Generative Models and Downstream Applications).
 6. A. Bradley, P. Nakkiran, "Classifier-Free Guidance is a Predictor-Corrector," arXiv:2408.09000, 2024.
 
-KaTeX (MIT licence) is included under `vendor/katex/` and the Inter typeface (SIL Open Font License 1.1) under
-`vendor/inter/`.
+KaTeX (MIT licence) is included under `vendor/katex/`. The Inter and Source Serif 4 typefaces (both SIL Open Font
+License 1.1) are under `vendor/inter/` and `vendor/source-serif/`.

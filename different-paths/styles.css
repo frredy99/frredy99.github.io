@@ -12,6 +12,15 @@
   src: url("vendor/inter/InterVariable.woff2") format("woff2");
 }
 
+/* Headings. The file is the Latin subset; other characters fall back. */
+@font-face {
+  font-family: "Source Serif 4";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("vendor/source-serif/SourceSerif4-latin-wght.woff2") format("woff2");
+}
+
 /* Colours are plain #rrggbb: the canvas code reads them too (plot/canvas.js). */
 :root {
   --bg: #f5f6f8;
@@ -466,7 +475,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 .t-refs { grid-column: span 7; }
 
 .tile { min-width: 0; min-height: 0; overflow: hidden; padding: 1.5rem 1.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
-.tile h3 { margin: 0; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.025em; }
+.tile h3 { margin: 0; font-size: 1.3rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.025em; }
 .tile p { margin: 0; font-size: 0.86rem; line-height: 1.45; }
 .tile .katex-display { margin: 0.25rem 0; font-size: 0.95rem; }
 .tile .note { font-size: 0.78rem; color: var(--muted); padding-left: 0.7rem; border-left: 0.15rem solid var(--line); }
@@ -487,6 +496,12 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 
 .site-foot { flex: none; display: flex; justify-content: space-between; gap: 1rem; padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 0.66rem; color: var(--muted); }
 .site-foot a { text-underline-offset: 0.15em; }
+
+/* ---- headings ------------------------------------------------------------- */
+
+/* After the rules above on purpose: this sets the face, weight and tracking
+   of every heading in one place. */
+.hero h1, .scene h2, .tile h3 { font-family: "Source Serif 4", Georgia, "Times New Roman", serif; font-weight: 600; letter-spacing: -0.025em; }
 
 /* ---- shortcut sheet ------------------------------------------------------- */
 
