@@ -1,0 +1,10 @@
+{
+  "name": "different-paths",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "smoke": "node --experimental-websocket tools/smoke.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}

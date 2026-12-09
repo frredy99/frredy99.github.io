@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Different Paths, Same Distributions</title>
+  <meta name="description" content="Interactive comparison of the reverse-time SDE and the probability flow ODE on a 1D Gaussian mixture with an exact score.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/katex/katex.min.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script type="module" src="src/app.js"></script>
+</head>
+<body>
+  <div id="stage">
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-title">Different Paths, Same Distributions</span>
+        <span class="brand-sub">reverse-time SDE vs. probability flow ODE · exact score</span>
+      </div>
+      <nav id="tabs" aria-label="Scenes"></nav>
+    </header>
+    <main id="scene"></main>
+    <footer id="hints">
+      <span><kbd>←</kbd> <kbd>→</kbd> scene · <kbd>1</kbd>–<kbd>9</kbd> preset · <kbd>Space</kbd> play / pause · <kbd>,</kbd> <kbd>.</kbd> step · <kbd>R</kbd> redraw noise · <kbd>F</kbd> fullscreen</span>
+      <span>Mathematical Principles of Diffusion Models · Fall 2026</span>
+    </footer>
+  </div>
+  <noscript>This page needs JavaScript.</noscript>
+</body>
+</html>
