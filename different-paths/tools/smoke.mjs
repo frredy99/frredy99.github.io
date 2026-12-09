@@ -7,6 +7,7 @@
 //   node --experimental-websocket tools/smoke.mjs [screenshot-dir]
 //
 // CHROME=<binary> overrides the browser (default: google-chrome).
+// SMOKE_URL=<url ending in /> tests a deployed copy instead of serving this folder.
 
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -19,7 +20,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = process.argv[2] ? path.resolve(process.argv[2]) : null;
 const HTTP_PORT = 8791;
 const CDP_PORT = 9351;
-const BASE = `http://127.0.0.1:${HTTP_PORT}/`;
+const REMOTE = process.env.SMOKE_URL || null;
+const BASE = REMOTE || `http://127.0.0.1:${HTTP_PORT}/`;
 const SECTIONS = ['top', 'paths', 'guidance', 'takeaways'];
 const VIEWPORTS = [[1600, 900], [1280, 720], [1440, 900]];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -32,14 +34,14 @@ function check(ok, message) {
 }
 
 const profile = mkdtempSync(path.join(tmpdir(), 'smoke-profile-'));
-const server = spawn('python3', ['-m', 'http.server', String(HTTP_PORT), '--bind', '127.0.0.1', '--directory', root], { stdio: 'ignore' });
+const server = REMOTE ? null : spawn('python3', ['-m', 'http.server', String(HTTP_PORT), '--bind', '127.0.0.1', '--directory', root], { stdio: 'ignore' });
 const chrome = spawn(process.env.CHROME || 'google-chrome', [
   '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
   `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`, 'about:blank',
 ], { stdio: 'ignore', detached: true });
 
 async function cleanup() {
-  server.kill();
+  if (server) server.kill();
   // Chrome's helper processes keep writing to the profile after the main
   // process exits, so stop the whole process group before deleting it.
   const exited = chrome.exitCode !== null || chrome.signalCode !== null ? null : once(chrome, 'exit');
