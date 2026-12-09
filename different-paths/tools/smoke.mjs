@@ -262,6 +262,17 @@ async function main() {
   check(await inView('guidance'), 'a navigation link scrolls to its section');
   await wheel(100);
   check(await inView('takeaways'), 'one wheel notch moves one section down');
+  const tileAt = await evaluate(`(() => {
+    const r = document.querySelector('#takeaways .t-shared').getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  })()`);
+  await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: tileAt[0], y: tileAt[1] });
+  await sleep(600);
+  const lifted = await evaluate(`(() => {
+    const tile = document.querySelector('#takeaways .t-shared');
+    return [getComputedStyle(tile).transform, tile.matches(':hover'), matchMedia('(hover: hover)').matches].join(' | ');
+  })()`);
+  check(!lifted.startsWith('none'), `a card lifts under the pointer (transform | :hover | hover media: ${lifted})`);
   await sleep(700);
   for (const delta of [-60, -45, -30, -18, -9, -4, -2]) await wheel(delta);
   check(await inView('guidance'), 'a trackpad swipe moves one section up');
