@@ -1,6 +1,8 @@
 /* A page of full-height sections. Everything is sized in rem and app.js sets
-   1rem = min(viewport width / 80, viewport height / 45), so each section's
-   80 x 42 rem content box always fits below the 3 rem navigation bar. */
+   1rem = min(viewport width / 86, viewport height / 48.4), so the viewport is
+   never smaller than 86 x 48.4 rem. A section's content box fills the space
+   below the 3 rem navigation bar, up to 92 x 47 rem, so wider or taller
+   windows give the figures more room instead of empty bands. */
 
 @font-face {
   font-family: "Inter";
@@ -25,9 +27,9 @@
   --shadow: 0 1px 2px rgba(18, 24, 38, 0.05), 0 6px 20px rgba(18, 24, 38, 0.05);
   --nav-h: 3rem;
   /* Spacing: page gutter, gap between blocks and cards, padding inside a card. */
-  --gutter: 3rem;
-  --gap: 1rem;
-  --pad: 1.15rem;
+  --gutter: 4.5rem;
+  --gap: 1.4rem;
+  --pad: 1.4rem;
   color-scheme: light;
 }
 
@@ -95,7 +97,7 @@ kbd {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 0 max(var(--gutter), calc((100vw - 80rem) / 2 + var(--gutter)));
+  padding: 0 max(var(--gutter), calc((100vw - 92rem) / 2 + var(--gutter)));
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: saturate(1.5) blur(14px);
   backdrop-filter: saturate(1.5) blur(14px);
@@ -181,12 +183,12 @@ kbd {
   overflow: hidden;
 }
 
-.stage { width: 80rem; height: 42rem; }
+.stage { width: min(100%, 92rem); height: min(100%, 47rem); }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 1rem;
+  border-radius: 1.1rem;
   box-shadow: var(--shadow);
 }
 
@@ -215,7 +217,7 @@ kbd {
 .hero-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 3rem;
+  gap: 4rem;
   align-items: center;
   padding: 0 var(--gutter) 2rem;
 }
@@ -247,7 +249,7 @@ kbd {
 
 .scroll-cue {
   position: absolute;
-  bottom: 1.1rem;
+  bottom: 1.8rem;
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.72rem;
@@ -261,24 +263,24 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  padding: 1.2rem var(--gutter) 1.5rem;
+  padding: 2.2rem var(--gutter) 2.4rem;
 }
 
 .scene-head {
   flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2rem;
+  gap: 2.5rem;
   align-items: center;
 }
 
 .scene h2 { margin: 0 0 0.45rem; font-size: 1.5rem; line-height: 1.15; font-weight: 660; letter-spacing: -0.03em; }
 
-.claim { margin: 0; font-size: 0.84rem; line-height: 1.5; max-width: 46rem; }
+.claim { margin: 0; font-size: 0.84rem; line-height: 1.5; max-width: 48rem; }
 
 .ref { margin: 0.4rem 0 0; font-size: 0.62rem; color: var(--muted); }
 
-.eqbox { padding: 0.75rem 1.4rem 0.85rem; font-size: 0.78rem; }
+.eqbox { padding: 0.95rem 1.7rem 1.05rem; font-size: 0.78rem; }
 .eqbox .katex-display { margin: 0.25rem 0; }
 .eqnote { font-size: 0.66rem; color: var(--muted); text-align: center; line-height: 1.55; }
 .eqnote .katex { color: var(--ink); }
@@ -294,7 +296,7 @@ kbd {
 }
 .panels.three { grid-template-columns: 1fr 1fr 1.2fr; }
 
-.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 0.85rem var(--pad) 0.6rem 0.75rem; }
+.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 1.1rem var(--pad) 0.8rem 0.9rem; }
 
 .panel-title {
   flex: none;
@@ -303,7 +305,7 @@ kbd {
   align-items: center;
   gap: 0.6rem;
   min-height: 1.5rem;
-  padding: 0 0 0.4rem 2.2rem;
+  padding: 0 0 0.55rem 2.2rem;
   font-size: 0.76rem;
   white-space: nowrap;
 }
@@ -341,9 +343,9 @@ kbd {
 
 /* ---- controls ------------------------------------------------------------- */
 
-.controls { flex: none; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.7rem var(--pad); }
+.controls { flex: none; display: flex; flex-direction: column; gap: 0.55rem; padding: 0.95rem var(--pad); }
 
-.row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 1.3rem; min-height: 1.75rem; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 1.6rem; min-height: 1.75rem; }
 
 .ctl { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.76rem; }
 .ctl.grow { flex: 1; }
@@ -437,7 +439,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 
 /* ---- takeaways ------------------------------------------------------------ */
 
-.summary { padding: 1.3rem var(--gutter) 1.1rem; gap: var(--gap); }
+.summary { padding: 2.2rem var(--gutter) 1.6rem; gap: var(--gap); }
 .summary h2 { font-size: 1.9rem; margin-bottom: 0; letter-spacing: -0.04em; }
 
 .bento {
@@ -445,7 +447,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1.58fr) minmax(0, 1fr);
   gap: var(--gap);
 }
 .t-shared { grid-column: span 4; }
@@ -454,7 +456,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 .t-model { grid-column: span 5; }
 .t-refs { grid-column: span 7; }
 
-.tile { min-width: 0; min-height: 0; overflow: hidden; padding: var(--pad) 1.4rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.tile { min-width: 0; min-height: 0; overflow: hidden; padding: 1.25rem 1.6rem; display: flex; flex-direction: column; gap: 0.42rem; }
 .tile h3 { margin: 0; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.025em; }
 .tile p { margin: 0; font-size: 0.86rem; line-height: 1.45; }
 .tile .katex-display { margin: 0.25rem 0; font-size: 0.95rem; }
@@ -466,7 +468,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 .t-paths .tile-kicker, .t-guid .tile-kicker { color: var(--sde); }
 
 .nums { margin: 0.2rem 0 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-.nums > div { min-width: 0; padding: 0.5rem 0.65rem; background: var(--soft); border: 1px solid var(--line); border-radius: 0.55rem; }
+.nums > div { min-width: 0; padding: 0.4rem 0.65rem; background: var(--soft); border: 1px solid var(--line); border-radius: 0.55rem; }
 .nums dt { font-size: 0.6rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .nums dd { margin: 0.1rem 0 0; font-size: 1.45rem; font-weight: 650; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nums small { display: block; font-size: 0.66rem; color: var(--muted); font-variant-numeric: tabular-nums; }

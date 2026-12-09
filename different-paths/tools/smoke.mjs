@@ -23,7 +23,8 @@ const CDP_PORT = 9351;
 const REMOTE = process.env.SMOKE_URL || null;
 const BASE = REMOTE || `http://127.0.0.1:${HTTP_PORT}/`;
 const SECTIONS = ['top', 'paths', 'guidance', 'takeaways'];
-const VIEWPORTS = [[1600, 900], [1280, 720], [1440, 900]];
+// 16:9, a small 16:9, 16:10, and a maximised browser window on a 1920 x 1080 display.
+const VIEWPORTS = [[1600, 900], [1280, 720], [1440, 900], [1920, 937]];
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const failures = [];
@@ -269,6 +270,7 @@ async function main() {
   await click('document.getElementById("theme-btn")');
   check((await evaluate('document.documentElement.dataset.theme')) === 'dark', 'the Theme button switches the theme');
   // The cross-fade between themes takes pointer input until it ends.
+  await sleep(800);
   await evaluate('Promise.allSettled(document.getAnimations().map((a) => a.finished)).then(() => true)');
   await click('document.getElementById("theme-btn")');
   check((await evaluate('document.documentElement.dataset.theme')) === 'light', 'and back');

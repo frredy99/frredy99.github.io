@@ -111,8 +111,11 @@ tools/smoke.mjs  headless-Chrome test of every section
 ```
 
 - **Page structure.** The text is static HTML; the scripts only add figures and controls. Each section is one
-  viewport high and the page snaps from section to section. `app.js` sets `1rem = min(width / 80, height / 45)`, so
-  the 80 × 42 rem content box of a section always fits under the navigation bar and scales as one piece.
+  viewport high and the page snaps from section to section. `app.js` sets `1rem = min(width / 86, height / 48.4)`,
+  so type and spacing keep their proportions on any screen and the viewport is never smaller than 86 × 48.4 rem.
+  A section's content box fills the space under the navigation bar, up to 92 × 47 rem, so a window that is wider or
+  taller than 16:9 gives the figures more room. Spacing comes from three values in `styles.css` (`--gutter`,
+  `--gap`, `--pad`).
 - **Themes.** All colours are CSS custom properties. `syncTheme` in `src/plot/canvas.js` copies them into the canvas
   code, so the figures follow the light or dark theme of the page.
 - **One sampler, two score fields.** `simulate` in `samplers.js` implements the step above for a given score
@@ -132,7 +135,7 @@ tools/smoke.mjs  headless-Chrome test of every section
 
 ```
 node --test                                         # 24 unit tests
-node --experimental-websocket tools/smoke.mjs out/  # every section and preset, three window sizes, both themes
+node --experimental-websocket tools/smoke.mjs out/  # every section and preset, four window sizes, both themes
 ```
 
 The unit tests relevant to the submitted site cover: the score against a finite difference of $\log p_t$; the
