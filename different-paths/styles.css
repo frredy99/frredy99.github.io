@@ -1,7 +1,7 @@
 /* A page of full-height sections. Everything is sized in rem and app.js sets
-   1rem = min(viewport width / 86, viewport height / 48.4), so the viewport is
-   never smaller than 86 x 48.4 rem. A section's content box fills the space
-   below the 3 rem navigation bar, up to 92 x 47 rem, so wider or taller
+   1rem = min(viewport width / 92, viewport height / 51.75), so the viewport is
+   never smaller than 92 x 51.75 rem. A section's content box fills the space
+   below the 3 rem navigation bar, up to 98 x 50.5 rem, so wider or taller
    windows give the figures more room instead of empty bands. */
 
 @font-face {
@@ -27,9 +27,9 @@
   --shadow: 0 1px 2px rgba(18, 24, 38, 0.05), 0 6px 20px rgba(18, 24, 38, 0.05);
   --nav-h: 3rem;
   /* Spacing: page gutter, gap between blocks and cards, padding inside a card. */
-  --gutter: 4.5rem;
-  --gap: 1.4rem;
-  --pad: 1.4rem;
+  --gutter: 6rem;
+  --gap: 1.8rem;
+  --pad: 1.7rem;
   color-scheme: light;
 }
 
@@ -97,7 +97,7 @@ kbd {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 0 max(var(--gutter), calc((100vw - 92rem) / 2 + var(--gutter)));
+  padding: 0 max(var(--gutter), calc((100vw - 98rem) / 2 + var(--gutter)));
   background: color-mix(in srgb, var(--bg) 72%, transparent);
   -webkit-backdrop-filter: saturate(1.5) blur(14px);
   backdrop-filter: saturate(1.5) blur(14px);
@@ -183,7 +183,7 @@ kbd {
   overflow: hidden;
 }
 
-.stage { width: min(100%, 92rem); height: min(100%, 47rem); }
+.stage { width: min(100%, 98rem); height: min(100%, 50.5rem); }
 
 .card {
   background: var(--surface);
@@ -217,7 +217,7 @@ kbd {
 .hero-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4rem;
+  gap: 5rem;
   align-items: center;
   padding: 0 var(--gutter) 2rem;
 }
@@ -249,7 +249,7 @@ kbd {
 
 .scroll-cue {
   position: absolute;
-  bottom: 1.8rem;
+  bottom: 2.2rem;
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.72rem;
@@ -263,24 +263,24 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  padding: 2.2rem var(--gutter) 2.4rem;
+  padding: 3rem var(--gutter) 3.2rem;
 }
 
 .scene-head {
   flex: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2.5rem;
+  gap: 3rem;
   align-items: center;
 }
 
 .scene h2 { margin: 0 0 0.45rem; font-size: 1.5rem; line-height: 1.15; font-weight: 660; letter-spacing: -0.03em; }
 
-.claim { margin: 0; font-size: 0.84rem; line-height: 1.5; max-width: 48rem; }
+.claim { margin: 0; font-size: 0.88rem; line-height: 1.5; max-width: 50rem; }
 
 .ref { margin: 0.4rem 0 0; font-size: 0.62rem; color: var(--muted); }
 
-.eqbox { padding: 0.95rem 1.7rem 1.05rem; font-size: 0.78rem; }
+.eqbox { padding: 1.1rem 1.9rem 1.2rem; font-size: 0.8rem; }
 .eqbox .katex-display { margin: 0.25rem 0; }
 .eqnote { font-size: 0.66rem; color: var(--muted); text-align: center; line-height: 1.55; }
 .eqnote .katex { color: var(--ink); }
@@ -296,7 +296,7 @@ kbd {
 }
 .panels.three { grid-template-columns: 1fr 1fr 1.2fr; }
 
-.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 1.1rem var(--pad) 0.8rem 0.9rem; }
+.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 1.3rem var(--pad) 1rem 1.1rem; }
 
 .panel-title {
   flex: none;
@@ -305,15 +305,15 @@ kbd {
   align-items: center;
   gap: 0.6rem;
   min-height: 1.5rem;
-  padding: 0 0 0.55rem 2.2rem;
-  font-size: 0.76rem;
+  padding: 0 0 0.7rem 2.2rem;
+  font-size: 0.8rem;
   white-space: nowrap;
 }
-.panel-title b { font-size: 0.9rem; font-weight: 650; letter-spacing: -0.02em; }
+.panel-title b { font-size: 0.95rem; font-weight: 650; letter-spacing: -0.02em; }
 .panel-title > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .panel-title > span:first-child { flex: none; }
 
-.stat { display: inline-flex; gap: 0.3rem; font-size: 0.66rem; font-variant-numeric: tabular-nums; }
+.stat { display: inline-flex; gap: 0.35rem; font-size: 0.7rem; font-variant-numeric: tabular-nums; }
 .chip {
   display: inline-flex;
   align-items: baseline;
@@ -325,7 +325,7 @@ kbd {
   border-radius: 999px;
 }
 .chip sub, .ctl-label sub, .ref sub { font-size: 0.75em; line-height: 0; }
-.chip b { font-size: 0.74rem; font-weight: 650; color: var(--ink); letter-spacing: 0; }
+.chip b { font-size: 0.78rem; font-weight: 650; color: var(--ink); letter-spacing: 0; }
 
 .dim { color: var(--muted); }
 .ode { color: var(--ode); }
@@ -343,11 +343,11 @@ kbd {
 
 /* ---- controls ------------------------------------------------------------- */
 
-.controls { flex: none; display: flex; flex-direction: column; gap: 0.55rem; padding: 0.95rem var(--pad); }
+.controls { flex: none; display: flex; flex-direction: column; gap: 0.7rem; padding: 1.2rem var(--pad); }
 
-.row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 1.6rem; min-height: 1.75rem; }
+.row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem 1.8rem; min-height: 1.8rem; }
 
-.ctl { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.76rem; }
+.ctl { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; }
 .ctl.grow { flex: 1; }
 .ctl.grow input { flex: 1; }
 .ctl-label { color: var(--muted); white-space: nowrap; }
@@ -393,7 +393,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
   align-items: center;
   gap: 0.45rem;
   font: inherit;
-  font-size: 0.75rem;
+  font-size: 0.79rem;
   font-weight: 550;
   color: var(--ink);
   background: var(--surface);
@@ -417,12 +417,12 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 .ico-play { border-left: 0.5rem solid currentColor; border-top: 0.32rem solid transparent; border-bottom: 0.32rem solid transparent; }
 .ico-pause { width: 0.5rem; height: 0.62rem; border-left: 0.17rem solid currentColor; border-right: 0.17rem solid currentColor; }
 
-.presets { display: flex; align-items: center; gap: 0.4rem; font-size: 0.76rem; }
+.presets { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; }
 
 .seg { display: inline-flex; padding: 0.12rem; gap: 0.1rem; background: var(--soft); border: 1px solid var(--line); border-radius: 0.5rem; }
 .seg-btn {
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 500;
   color: var(--muted);
   background: transparent;
@@ -435,11 +435,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 }
 .seg-btn.on { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgba(18, 24, 38, 0.16); }
 
-.hint { font-size: 0.7rem; color: var(--muted); }
+.hint { font-size: 0.74rem; color: var(--muted); }
 
 /* ---- takeaways ------------------------------------------------------------ */
 
-.summary { padding: 2.2rem var(--gutter) 1.6rem; gap: var(--gap); }
+.summary { padding: 3rem var(--gutter) 2.2rem; gap: var(--gap); }
 .summary h2 { font-size: 1.9rem; margin-bottom: 0; letter-spacing: -0.04em; }
 
 .bento {
@@ -456,7 +456,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--ode); outline-offse
 .t-model { grid-column: span 5; }
 .t-refs { grid-column: span 7; }
 
-.tile { min-width: 0; min-height: 0; overflow: hidden; padding: 1.25rem 1.6rem; display: flex; flex-direction: column; gap: 0.42rem; }
+.tile { min-width: 0; min-height: 0; overflow: hidden; padding: 1.5rem 1.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
 .tile h3 { margin: 0; font-size: 1.3rem; font-weight: 650; letter-spacing: -0.025em; }
 .tile p { margin: 0; font-size: 0.86rem; line-height: 1.45; }
 .tile .katex-display { margin: 0.25rem 0; font-size: 0.95rem; }

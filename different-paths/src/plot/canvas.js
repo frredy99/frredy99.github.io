@@ -103,8 +103,12 @@ export function rgba(hex, alpha) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
+// Canvas labels are drawn a little larger than their nominal rem size so they
+// stay legible; the plot margins (in rem) leave room for it.
+const TEXT_SCALE = 1.07;
+
 export function setFont(ctx, sizeRem, weight = 400) {
-  ctx.font = `${weight} ${sizeRem * remPx()}px ${FONT}`;
+  ctx.font = `${weight} ${sizeRem * TEXT_SCALE * remPx()}px ${FONT}`;
 }
 
 // Legend rows: [{ label, color, dash?, swatch? }], right-aligned at (x, y).

@@ -24,11 +24,11 @@ let anchor = 0; // section the page is on or scrolling to
 let hashTimer = 0;
 
 // The whole layout is sized in rem. Tie 1rem to the viewport so that it is
-// always at least 86 x 48.4 rem (16:9): type and spacing keep their
+// always at least 92 x 51.75 rem (16:9): type and spacing keep their
 // proportions on any screen. A window of another shape has rem to spare in
 // one direction, which the sections use (see .stage in styles.css).
 function fitStage() {
-  root.style.fontSize = `${Math.min(root.clientWidth / 86, window.innerHeight / 48.4)}px`;
+  root.style.fontSize = `${Math.min(root.clientWidth / 92, window.innerHeight / 51.75)}px`;
 }
 
 function parseHash() {
