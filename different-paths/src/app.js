@@ -82,7 +82,10 @@ function setActive(index) {
   if (previous) previous.pause();
   active = index;
   sections.forEach((section, i) => section.classList.toggle('active', i === index));
-  links.forEach((link, i) => link.classList.toggle('on', i === index));
+  links.forEach((link, i) => {
+    link.classList.toggle('on', i === index);
+    link.toggleAttribute('aria-current', i === index);
+  });
   moveIndicator();
   if (index === 0) hero.start();
   else hero.stop();
@@ -212,6 +215,23 @@ for (const id of order) {
 }
 
 window.addEventListener('scroll', onScroll, { passive: true });
+
+// One wheel or trackpad gesture moves one section. A gesture starts after a
+// pause in the event stream or with a jump in speed, so the decaying tail of
+// a trackpad's momentum does not cause a second move.
+const wheel = { at: 0, size: 0, movedAt: 0 };
+window.addEventListener('wheel', (e) => {
+  if (e.ctrlKey || keysDialog.open) return;
+  e.preventDefault();
+  const now = performance.now();
+  const size = Math.abs(e.deltaY);
+  const fresh = now - wheel.at > 150 || size > wheel.size + 4;
+  wheel.at = now;
+  wheel.size = size;
+  if (!fresh || size < 2 || now - wheel.movedAt < 500) return;
+  wheel.movedAt = now;
+  go(anchor + Math.sign(e.deltaY));
+}, { passive: false });
 
 window.addEventListener('resize', () => {
   fitStage();

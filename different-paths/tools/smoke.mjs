@@ -186,7 +186,7 @@ async function main() {
       check(await inView(id), `${tag}/${id}: section is in view`);
       check(await hashIs(id), `${tag}/${id}: hash names the section`);
       check((await evaluate(`document.querySelector('#links a.on').dataset.go`)) === id, `${tag}/${id}: navigation marks the section`);
-      // The entrance transitions shift content; measure once they have finished.
+      // The entrance animations shift content; measure once they have finished.
       await evaluate('Promise.allSettled(document.getAnimations().map((a) => a.finished)).then(() => true)');
       const overflow = await fits(id);
       check(overflow.length === 0, `${tag}/${id}: fits without overflow${overflow.length ? ` (${overflow.join('; ')})` : ''}`);
@@ -233,14 +233,52 @@ async function main() {
   const after = await evaluate('location.hash');
   check(before !== after && after.includes('ne=1'), `R redraws the noise (${after})`);
 
+  console.log('mouse');
+  // Click at a fraction (fx, 0.5) of the element an expression evaluates to.
+  const click = async (expression, fx = 0.5) => {
+    const [x, y] = await evaluate(`(() => {
+      const r = (${expression}).getBoundingClientRect();
+      return [r.left + ${fx} * r.width, r.top + r.height / 2];
+    })()`);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+    await sleep(350);
+  };
+  const wheel = (deltaY) => send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 800, y: 450, deltaX: 0, deltaY });
+  await load(BASE);
+  await click('document.querySelector(".cta .btn.primary")');
+  check(await inView('paths'), 'the overview button scrolls to Paths');
+  await click('document.querySelector("#paths [data-row=sampler] input")', 0.25);
+  await sleep(400);
+  const etaTitle = await evaluate('document.querySelector("#paths [data-title=\'1\']").textContent');
+  check(etaTitle.includes('η-family') && (await evaluate('location.hash')).includes('eta=0.'), `clicking the η slider changes η (${etaTitle})`);
+  await click('[...document.querySelectorAll("#paths .btn")].find((b) => b.textContent.includes("Redraw"))');
+  check((await evaluate('location.hash')).includes('ne=1'), 'the Redraw noise button redraws the noise');
+  await click('document.querySelector("#links a[data-go=guidance]")');
+  check(await inView('guidance'), 'a navigation link scrolls to its section');
+  await wheel(100);
+  check(await inView('takeaways'), 'one wheel notch moves one section down');
+  await sleep(700);
+  for (const delta of [-60, -45, -30, -18, -9, -4, -2]) await wheel(delta);
+  check(await inView('guidance'), 'a trackpad swipe moves one section up');
+  await sleep(900);
+  check(await inView('guidance'), 'its momentum tail does not move a second section');
+  await click('document.getElementById("theme-btn")');
+  check((await evaluate('document.documentElement.dataset.theme')) === 'dark', 'the Theme button switches the theme');
+  // The cross-fade between themes takes pointer input until it ends.
+  await evaluate('Promise.allSettled(document.getAnimations().map((a) => a.finished)).then(() => true)');
+  await click('document.getElementById("theme-btn")');
+  check((await evaluate('document.documentElement.dataset.theme')) === 'light', 'and back');
+
   await press('?');
   check(await evaluate('document.getElementById("keys").open'), '? opens the shortcut list');
   await press('Escape');
   check(!(await evaluate('document.getElementById("keys").open')), 'Escape closes it');
 
   console.log('dark theme');
-  const lightBg = await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--bg")');
   await load(BASE);
+  const lightBg = await evaluate('getComputedStyle(document.documentElement).getPropertyValue("--bg")');
   await press('t');
   await sleep(600);
   check((await evaluate('document.documentElement.dataset.theme')) === 'dark', 'T switches to the dark theme');
