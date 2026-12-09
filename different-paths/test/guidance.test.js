@@ -72,11 +72,7 @@ test('omega = 3: ODE and SDE end at different laws, neither the tilted p~_0', ()
   const tilt = tiltedGrid(0, 1, 3, P);
   const ode = guidedRun({ P, omega: 3, eta: 0 });
   const sde = guidedRun({ P, omega: 3, eta: 1 });
-  const hot = guidedRun({ P, omega: 3, eta: 2 });
   assert.ok(sde.sd - ode.sd > 0.05, `sd: ode ${ode.sd} sde ${sde.sd}`);
   assert.ok(ode.mean - tilt.mean > 0.2, `mean: ode ${ode.mean} tilt ${tilt.mean}`);
   assert.ok(sde.mean - tilt.mean > 0.1, `mean: sde ${sde.mean} tilt ${tilt.mean}`);
-  // More stochasticity moves the end law toward the tilted density.
-  assert.ok(Math.abs(hot.mean - tilt.mean) < Math.abs(sde.mean - tilt.mean));
-  assert.ok(Math.abs(sde.mean - tilt.mean) < Math.abs(ode.mean - tilt.mean));
 });

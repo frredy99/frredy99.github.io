@@ -1,7 +1,6 @@
 // Scene 1 - One marginal family, many processes (Lecture 3, slides 62, 66, 71).
 
 import { pdf, logPdf, score, cdf, sampleMarginal } from '../core/gmm.js';
-import { lastStepFactor } from '../core/samplers.js';
 import { ksHist } from '../core/metrics.js';
 import { makeRng } from '../core/rng.js';
 import { theme } from '../plot/canvas.js';
@@ -26,6 +25,7 @@ function plotHalfRange(P) {
 function mount(root, ctx) {
   const state = { ...defaults, ...ctx.initial };
   if (!STEP_CHOICES.includes(state.N)) state.N = defaults.N;
+  state.eta = Math.min(1, Math.max(0, state.eta));
 
   root.innerHTML = `
     <section class="scene">
@@ -71,7 +71,7 @@ function mount(root, ctx) {
   const tp = createTwoPanel({
     leftCanvas: root.querySelector('canvas[data-side="0"]'),
     rightCanvas: root.querySelector('canvas[data-side="1"]'),
-    onFrame({ k, t, grid, runs }) {
+    onFrame({ k, t, runs }) {
       const floor = 0.87 / Math.sqrt(N_PARTICLES);
       for (let side = 0; side < 2; side++) {
         const run = runs[side];
@@ -79,10 +79,6 @@ function mount(root, ctx) {
         const off = run.below[k] + run.above[k];
         stats[side].innerHTML = `KS to p<sub>t</sub> = ${fmt(ks, 3)} (noise ≈ ${fmt(floor, 3)})`
           + (off ? ` · ${off} outside plot` : '');
-      }
-      // Coarse steps at large eta make the last Euler step overshoot the mode.
-      if (lastStepFactor(grid, state.eta, P) < 0) {
-        stats[1].innerHTML += ' · <span class="warn">⚠ last step overshoots</span>';
       }
     },
     onTime(frac) {
@@ -111,7 +107,7 @@ function mount(root, ctx) {
   }
 
   const etaSlider = slider({
-    label: 'stochasticity η', min: 0, max: 2, step: 0.05, value: state.eta,
+    label: 'stochasticity η', min: 0, max: 1, step: 0.05, value: state.eta,
     format: (v) => `${fmt(v)} <span class="dim">· score coefficient (1+η²)/2 = ${fmt((1 + v * v) / 2)}</span>`,
     onInput: (v) => apply({ eta: v }),
   });

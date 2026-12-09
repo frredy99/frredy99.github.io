@@ -34,13 +34,20 @@ const server = spawn('python3', ['-m', 'http.server', String(HTTP_PORT), '--bind
 const chrome = spawn(process.env.CHROME || 'google-chrome', [
   '--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
   `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${profile}`, 'about:blank',
-], { stdio: 'ignore' });
+], { stdio: 'ignore', detached: true });
 
 async function cleanup() {
   server.kill();
-  chrome.kill();
-  await once(chrome, 'exit');
-  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  // Chrome's helper processes keep writing to the profile after the main
+  // process exits, so stop the whole process group before deleting it.
+  const exited = chrome.exitCode !== null || chrome.signalCode !== null ? null : once(chrome, 'exit');
+  try {
+    process.kill(-chrome.pid, 'SIGKILL');
+  } catch (error) {
+    if (error.code !== 'ESRCH') throw error;
+  }
+  await exited;
+  rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 });
 }
 
 async function retry(fn, what, tries = 100) {

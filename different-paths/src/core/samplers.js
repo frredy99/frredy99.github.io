@@ -84,15 +84,6 @@ export function simulate({ grid, eta, scoreFn, start, rng, lo, hi, bins, nPaths 
   return { hist, below, above, mean, sd, paths, snaps, end: x, steps: N };
 }
 
-// Contraction factor of the last Euler step applied to a single mode,
-// 1 - (1 + eta^2) h / (2 (v0 + h)). Negative means the step overshoots.
-export function lastStepFactor(grid, eta, P) {
-  const N = grid.length - 1;
-  const t = grid[N - 1];
-  const h = t - grid[N];
-  return 1 - ((1 + eta * eta) * h) / (2 * (P.v0 + t));
-}
-
 // ---- deterministic solvers for the probability flow ODE --------------------
 //
 // One step from s down to t (s > t), with alpha = 1 and sigma = sqrt(time).

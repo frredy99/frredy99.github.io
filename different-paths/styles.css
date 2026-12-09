@@ -9,7 +9,6 @@
   --ode: #0072b2;
   --sde: #d55e00;
   --third: #009e73;
-  --warn: #b42318;
 }
 
 * { box-sizing: border-box; }
@@ -156,7 +155,6 @@ kbd {
 
 .stat { color: var(--muted); font-size: 0.68rem; font-variant-numeric: tabular-nums; }
 .dim { color: var(--muted); }
-.warn { color: var(--warn); font-weight: 600; }
 .ode { color: var(--ode); }
 .sde { color: var(--sde); }
 .third { color: var(--third); }

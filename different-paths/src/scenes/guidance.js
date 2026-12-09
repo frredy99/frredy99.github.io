@@ -23,12 +23,12 @@ const defaults = { omega: 3, c: 1, eta: 1, v0: 0.5, u: 1, ne: 0 };
 const presets = [
   { label: 'ω = 1: everything agrees', patch: { omega: 1, eta: 1, c: 1, v0: 0.5, u: 1 } },
   { label: 'ω = 3: ODE ≠ SDE ≠ tilt', patch: { omega: 3, eta: 1, c: 1, v0: 0.5, u: 1 } },
-  { label: 'ω = 3, η = 2: toward the tilt', patch: { omega: 3, eta: 2, c: 1, v0: 0.5, u: 1 } },
 ];
 
 function mount(root, ctx) {
   const state = { ...defaults, ...ctx.initial };
   state.c = state.c < 0 ? -1 : 1;
+  state.eta = Math.min(1, Math.max(0, state.eta));
 
   root.innerHTML = `
     <section class="scene">
@@ -198,7 +198,7 @@ function mount(root, ctx) {
     onChange: (v) => apply({ c: v }),
   });
   const etaSlider = slider({
-    label: 'stochasticity η', min: 0, max: 2, step: 0.05, value: state.eta, format: (v) => fmt(v),
+    label: 'stochasticity η', min: 0, max: 1, step: 0.05, value: state.eta, format: (v) => fmt(v),
     onInput: (v) => apply({ eta: v }),
   });
   const vSlider = slider({
@@ -212,7 +212,7 @@ function mount(root, ctx) {
   );
   root.querySelector('[data-row="presets"]').append(
     presetBar(presets, (p) => preset(presets.indexOf(p))),
-    el('span', { class: 'hint', html: 'Heatmap: the tilted family p̃<sub>t</sub>. Raising η pulls the end law toward p̃<sub>0</sub> — an observation on this toy (Langevin-like limit), not a claim from the slides.' }),
+    el('span', { class: 'hint', html: 'Heatmap: the tilted family p̃<sub>t</sub>. At ω = 1 it is the true conditional path and all four laws coincide; at ω = 3 they separate.' }),
   );
 
   function apply(patch) {

@@ -5,7 +5,7 @@ import { renderTex } from '../ui/controls.js';
 const ROWS = {
   paths: [
     'Sample paths',
-    'At η = 0 each particle follows a smooth curve fixed by its start; at η > 0 the paths jitter and cross. Both histograms follow p<sub>t</sub>.',
+    'At η = 0 each particle follows a smooth curve fixed by its start; at η > 0 the paths jitter and cross. Both histograms follow p<sub>t</sub>, up to the error of the finite step.',
     'Lecture 3, slides 62, 66, 71',
   ],
   coupling: [

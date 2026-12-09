@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRng } from '../src/core/rng.js';
 import { score, cdf, quantile, flowMap, posterior, mixCdf, sampleMarginal } from '../src/core/gmm.js';
-import { timeGrid, simulate, lastStepFactor, errorCurve } from '../src/core/samplers.js';
+import { timeGrid, simulate, errorCurve } from '../src/core/samplers.js';
 import { ksSorted, ksHist, w1Sorted, sortedCopy, logLogSlope } from '../src/core/metrics.js';
 
 const P = { m: 1, v0: 0.05 };
@@ -114,11 +114,6 @@ test('solver orders on the uniform-lambda grid: Euler 1, DDIM 1, DPM-Solver-2 2'
   assert.ok(euler < -0.85 && euler > -1.15, `euler slope ${euler}`);
   assert.ok(ddim < -0.85 && ddim > -1.15, `ddim slope ${ddim}`);
   assert.ok(dpm2 < -1.8 && dpm2 > -2.2, `dpm2 slope ${dpm2}`);
-});
-
-test('last-step factor flags coarse steps at large eta', () => {
-  assert.ok(lastStepFactor(timeGrid('uniform-t', T, 0, 256), 1, P) > 0);
-  assert.ok(lastStepFactor(timeGrid('uniform-t', T, 0, 8), 2, P) < 0);
 });
 
 test('W1 to the analytic law is zero for exact quantiles and equals a rigid shift', () => {
